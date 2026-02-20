@@ -45,28 +45,7 @@ Create a second, better DAG of the same causal claim. Describe what *you* think 
 INCLUDE IMAGE HERE
 
 
-# Task 2: DAG from a news article
-
-Find a different news article and do the same thing as before
-
-## Part 1: Implicit DAG
-
-Find a recent news article that makes a causal claim and interpret that claim by drawing an appropriate diagram *of the claim they make* with any evidence they provide in the article.
-
-Summarize the causal claim. Describe what the authors controlled for (if anything). Explain your version of their implicit DAG here. Justify the inclusion of each node (point) and connection (line) in the graph. *(≈150 words)*
-
-INCLUDE IMAGE HERE
-
-## Part 2: Better DAG
-
-The article likely omitted some confounders or included some colliders or did (or didn't do) something else that casts doubt on the causal claim. 
-
-Create a second, better DAG of the same causal claim. Describe what *you* think should be included in the DAG to model the data generating process. Justify the inclusion of each node (point) and connection (line) in the graph. Identify which nodes need to be controlled for or adjusted to close backdoor paths and identify/isolate the causal effect. *(≈200 words)*
-
-INCLUDE IMAGE HERE
-
-
-# Task 3: DAG for your program
+# Task 2: DAG for your program
 
 Identify **one** (1) outcome that you're most interested in from your final project program. Draw a DAG that shows the causal effect of your program's intervention on the outcome. **You just need one ideal DAG here.**
 

@@ -1,0 +1,189 @@
+---
+title: "Causal model"
+subtitle: "Evaluation, part 3 --- PMAP 8521, SEMESTER YEAR"
+author: "YOUR NAME HERE"  # Replace with your actual name
+date: "DATE GOES HERE"  # Replace with the date
+date-format: "long"
+format:
+  html:
+    toc: true
+    knitr:
+      opts_chunk: 
+        dev: "ragg_png"
+        dpi: 300
+  typst:
+    toc: true
+    include-before-body: 
+      text: |
+        #show link: set text(fill: rgb("e16462"))
+
+        // Keep track of previous heading levels
+        #let last-heading-level = state("last-heading-level", 0)
+
+        // Add page breaks before all level 1 headings
+        // Add page breaks before level 2 headings that don't come after level 1
+        #show heading: it => {
+          context {
+            let prev-level = last-heading-level.get()
+
+            if it.level == 1 {
+              pagebreak(weak: true)
+              last-heading-level.update(1)
+            } else if it.level == 2 {
+              if prev-level != 1 {
+                pagebreak(weak: true)
+              }
+              last-heading-level.update(2)
+            } else {
+              last-heading-level.update(it.level)
+            }
+          }
+          it
+        }
+  pdf:
+    toc: true
+  docx:
+    toc: true
+---
+
+
+```{r}
+#| label: setup
+#| include: false
+
+# Set default figure options
+knitr::opts_chunk$set(fig.width = 5, fig.height = 3)
+```
+
+```{r}
+#| label: load-libraries
+#| warning: false
+#| message: false
+
+library(tidyverse)
+library(ggdag)
+library(dagitty)
+
+# Make sure the labels show up in the same places every time you render
+set.seed(12345)
+```
+
+# Tasks 1 and 2: DAG from a news article
+
+There's no one correct answer, since you've all chosen different news articles and studies. Here's an example from the New York Times: ["Stuck and Stressed: The Health Costs of Traffic"](https://www.nytimes.com/2019/01/21/upshot/stuck-and-stressed-the-health-costs-of-traffic.html) In this article, the author states that "we deal better with the commuting delays that we can anticipate," citing this article in [*Health Economics*](https://onlinelibrary.wiley.com/doi/abs/10.1002/hec.1389). Control and predictability of a commute can decrease the stress of a commute, and in turn improve health. Anecdotally, using Google Maps on my commute to and from campus, even though I know the way, has been incredibly good for my mental health, since it tells me when traffic jams should end and shows MARTA schedules, so my whole commute is quite predictable now.
+
+Based on this information, we can make this causal claim: making commutes more predictable $\rightarrow$ less stress $\rightarrow$ better health. For fun, let's consider a program or intervention that provides commuters with reliable information about their commute, either through a map-based smartphone app, or through electronic signs posted at regular intervals on a freeway.
+
+```{r}
+#| label: commute-dag
+#| fig-width: 7
+#| fig-height: 4.2
+#| fig-align: "center"
+
+# Remember that you can change the variable names here--they can be basically
+# anything, but cannot include spaces. The labels can have spaces.
+commute_dag <- dagify(
+  health ~ information + stress + distance + socioeconomic_status,
+  stress ~ information + distance,
+  information ~ socioeconomic_status + distance,
+  job_satisfaction ~ stress + health,
+  exposure = "information",
+  outcome = "health",
+  labels = c(
+    health = "Health",
+    information = "Information\nand predictability",
+    stress = "Commute\nstress",
+    socioeconomic_status = "Socioeconomic\nstatus",
+    distance = "Commute\ndistance",
+    job_satisfaction = "Job\nsatisfaction"
+  ),
+  coords = list(
+    x = c(
+      information = 2, socioeconomic_status = 3, health = 4, 
+      distance = 1, stress = 3, job_satisfaction = 5
+      ),
+    y = c(
+      information = 2, socioeconomic_status = 1, health = 2, 
+      distance = 3, stress = 2.75, job_satisfaction = 3
+      )
+  )
+)
+
+# Notice how I used ggdag_status() instead of ggdag() here. This colors the
+# exposure and outcome nodes so it's easier to find them.
+# You can include use_labels = "label" to get nicer labels
+ggdag_status(commute_dag, text_col = "grey10") +
+  guides(color = "none") + # Turn off the legend
+  theme_dag()
+```
+
+You can also make this same DAG in [Dagitty](https://www.dagitty.net/):
+
+``` {.default}
+dag {
+bb="0,0,1,1"
+"Commute distance" [adjusted,pos="0.250,0.200"]
+"Commute stress" [pos="0.500,0.250"]
+"Information and predictability" [exposure,pos="0.350,0.400"]
+"Job satisfaction" [pos="0.750,0.200"]
+"Socioeconomic status" [adjusted,pos="0.500,0.500"]
+Health [outcome,pos="0.650,0.400"]
+"Commute distance" -> "Commute stress"
+"Commute distance" -> "Information and predictability"
+"Commute distance" -> Health
+"Commute stress" -> "Job satisfaction"
+"Commute stress" -> Health
+"Information and predictability" -> "Commute stress"
+"Information and predictability" -> Health
+"Socioeconomic status" -> "Information and predictability"
+"Socioeconomic status" -> Health
+Health -> "Job satisfaction"
+}
+```
+
+In this causal diagram, I've drawn a bunch of different relationships:
+
+- Information influences health, which also partially influences stress
+- Distance to work influences someone's use of commuting information, their stress level, and their overall health level
+- A bunch of other confounders like age, income, and other socioeconomic factors influence access to commute information and health
+- Commute stress and general health influence job satisfaction
+
+You can see all the possible pathways between information and health with `paths()`:
+
+```{r}
+paths(commute_dag)$paths
+```
+
+We could work through all these and figure out which ones open backdoor paths between information and health, or we can use `adjustmentSets()` to do that automatically. Based on this DAG, we need to adjust for two nodes to close the backdoor paths: distance and socioeconomic status. If we account for those, we'll arguably get the full effect of information on health. 
+
+```{r}
+# Show all the variables that need to be adjusted
+adjustmentSets(commute_dag)
+```
+
+```{r}
+#| label: commute-dag-adjusted
+#| fig-width: 7
+#| fig-height: 4.2
+#| fig-align: "center"
+
+ggdag_adjustment_set(commute_dag, text_col = "grey10", shadow = TRUE) +
+  theme_dag()
+```
+
+Job satisfaction here is actually a collider. If we adjust for it, either by explicitly including it as a variable in the model or implicitly building it into the data by collecting information from satisfied (or unsatisfied) workers, we'll introduce collider bias and distort all sorts of relationships:
+
+```{r}
+#| label: commute-dag-collider
+#| fig-width: 7.3
+#| fig-height: 5.3
+#| fig-align: "center"
+
+ggdag_adjust(commute_dag, var = "job_satisfaction", text_col = "grey10") +
+  theme_dag()
+```
+
+
+# Task 3: DAG for your program
+
+There's also no one correct answer here, since you all are evaluating different programs.

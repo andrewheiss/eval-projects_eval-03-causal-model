@@ -68,7 +68,7 @@ library(dagitty)
 set.seed(12345)
 ```
 
-# Tasks 1 and 2: DAG from a news article
+# Task 1: DAG from a news article
 
 There's no one correct answer, since you've all chosen different news articles and studies. Here's an example from the New York Times: ["Stuck and Stressed: The Health Costs of Traffic"](https://www.nytimes.com/2019/01/21/upshot/stuck-and-stressed-the-health-costs-of-traffic.html) In this article, the author states that "we deal better with the commuting delays that we can anticipate," citing this article in [*Health Economics*](https://onlinelibrary.wiley.com/doi/abs/10.1002/hec.1389). Control and predictability of a commute can decrease the stress of a commute, and in turn improve health. Anecdotally, using Google Maps on my commute to and from campus, even though I know the way, has been incredibly good for my mental health, since it tells me when traffic jams should end and shows MARTA schedules, so my whole commute is quite predictable now.
 
@@ -184,6 +184,6 @@ ggdag_adjust(commute_dag, var = "job_satisfaction", text_col = "grey10") +
 ```
 
 
-# Task 3: DAG for your program
+# Task 2: DAG for your program
 
 There's also no one correct answer here, since you all are evaluating different programs.

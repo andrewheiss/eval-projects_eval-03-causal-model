@@ -11,11 +11,26 @@ format:
       opts_chunk: 
         dev: "ragg_png"
         dpi: 300
+        fig-align: "center"
   typst:
     toc: true
+    toc-title: Contents
+    output-file: PREFIX_eval-03-causal-model.pdf
+    pdf-standard: ua-1
+    callout-appearance: minimal
+    include-in-header: 
+      text: |
+        // TOC stuff
+        // Make the title centered and slightly smaller than a full heading
+        #show outline: it => {
+          show heading: it => align(center, text(size: 0.75em, it))
+          it
+        }
     include-before-body: 
       text: |
-        #show link: set text(fill: rgb("e16462"))
+        // Color links with pink-ish red from viridis plasma: 
+        // viridisLite::viridis(8, option = "inferno", begin = 0.1, end = 0.9)[4]
+        #show link: set text(fill: rgb("a52c60"))
 
         // Keep track of previous heading levels
         #let last-heading-level = state("last-heading-level", 0)
@@ -78,7 +93,17 @@ Based on this information, we can make this causal claim: making commutes more p
 #| label: commute-dag
 #| fig-width: 7
 #| fig-height: 4.2
-#| fig-align: "center"
+#| fig-alt: |
+#|   Directed acyclic graph of a commute information program's causal
+#|   structure. Six nodes: commute distance (upper left), information and
+#|   predictability (center left, blue exposure), commute stress (upper
+#|   center), socioeconomic status (lower center), health (center right,
+#|   orange outcome), and job satisfaction (upper right). Arrows run from
+#|   distance to information, stress, and health; from information to stress
+#|   and health; from socioeconomic status to information and health; from
+#|   stress to health and job satisfaction; and from health to job
+#|   satisfaction. Backdoor paths from information to health run through
+#|   distance and socioeconomic status.
 
 # Remember that you can change the variable names here--they can be basically
 # anything, but cannot include spaces. The labels can have spaces.
@@ -165,7 +190,12 @@ adjustmentSets(commute_dag)
 #| label: commute-dag-adjusted
 #| fig-width: 7
 #| fig-height: 4.2
-#| fig-align: "center"
+#| fig-alt: |
+#|   Directed acyclic graph of the commute information program showing the
+#|   minimal adjustment set. The structure matches the main DAG, with commute
+#|   distance and socioeconomic status highlighted as the two nodes that must
+#|   be adjusted to close all backdoor paths between information and
+#|   predictability (exposure) and health (outcome).
 
 ggdag_adjustment_set(commute_dag, text_col = "grey10", shadow = TRUE) +
   theme_dag()
@@ -177,7 +207,13 @@ Job satisfaction here is actually a collider. If we adjust for it, either by exp
 #| label: commute-dag-collider
 #| fig-width: 7.3
 #| fig-height: 5.3
-#| fig-align: "center"
+#| fig-alt: |
+#|   Directed acyclic graph illustrating collider bias from conditioning on
+#|   job satisfaction. Job satisfaction sits at the collision of two paths:
+#|   stress → job satisfaction ← health. Conditioning on it (highlighted
+#|   node) opens that previously blocked path and induces a spurious
+#|   association between commute stress and health, distorting the estimated
+#|   effect of information on health.
 
 ggdag_adjust(commute_dag, var = "job_satisfaction", text_col = "grey10") +
   theme_dag()
